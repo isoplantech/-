@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ночной мультик</title>
+  <style>
+    html, body { 
+      margin: 0; 
+      height: 100%; 
+      background: #0b0f19; 
+      overflow: hidden; 
+      font-family: Arial, sans-serif;
+    }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  
+  // Настройка размеров
+  function resize() { 
+    canvas.width = window.innerWidth; 
+    canvas.height = window.innerHeight; 
+  }
+  resize(); 
+  window.addEventListener('resize', resize);
+
+  // Звёзды
+  const stars = [];
+  for (let i = 0; i < 100; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      size: Math.random() * 2,
+      speed: Math.random() * 0.5 + 0.1
+    });
+  }
+
+  // Комета
+  let cometX = 50, cometY = 50, cometSpeed = 4;
+  let heroX = -50;
+
+  function drawMoon() {
+    // Свечение луны
+    const grad = ctx.createRadialGradient(canvas.width - 100, 100, 10, canvas.width - 100, 100, 80);
+    grad.addColorStop(0, 'rgba(255, 255, 200, 0.8)');
+    grad.addColorStop(1, 'rgba(255, 255, 200, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(canvas.width - 100, 100, 80, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Сама луна
+    ctx.beginPath();
+    ctx.arc(canvas.width - 100, 100, 30, 0, Math.PI * 2);
+    ctx.fillStyle = '#fffde7';
+    ctx.fill();
+    
+    // Кратеры
+    ctx.beginPath();
+    ctx.arc(canvas.width - 110, 90, 6, 0, Math.PI * 2);
+    ctx.arc(canvas.width - 85, 110, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#e0dcc0';
+    ctx.fill();
+  }
+
+  function drawHero() {
+    const ground = canvas.height - 50;
+    const y = ground - 40; // высота персонажа
+    
+    // Прыжок (имитация бега)
+    const runPhase = Date.now() / 100;
+    const legOffset = Math.sin(runPhase) * 8;
+    
+    ctx.strokeStyle = '#ffcc00';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    
+    // Туловище
+    ctx.beginPath();
+    ctx.moveTo(heroX, y + 20);
+    ctx.lineTo(heroX, y + 5);
+    ctx.stroke();
+    
+    // Голова
+    ctx.beginPath();
+    ctx.arc(heroX, y, 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffcc00';
+    ctx.fill();
+    
+    // Ноги
+    ctx.beginPath();
+    ctx.moveTo(heroX, y + 20);
+    ctx.lineTo(heroX - legOffset, y + 40);
+    ctx.moveTo(heroX, y + 20);
+    ctx.lineTo(heroX + legOffset, y + 40);
+    ctx.stroke();
+    
+    // Земля
+    ctx.fillStyle = '#1a2333';
+    ctx.fillRect(0, ground, canvas.width, 50);
+  }
+
+  function frame() {
+    // Очистка экрана с плавным градиентом
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bgGrad.addColorStop(0, '#0b0f19');
+    bgGrad.addColorStop(1, '#1a2333');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Рисуем звёзды (мерцание)
+    stars.forEach(star => {
+      star.y -= star.speed; // медленно плывут вверх
+      if (star.y < 0) star.y = canvas.height;
+      
+      const opacity = 0.5 + Math.sin(Date.now() / 500 + star.x) * 0.5;
+      ctx.fillStyle = `rgba(255, 255, 255, ${opacity})`;
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    drawMoon();
+
+    // Движение кометы по кругу
+    cometX += cometSpeed;
+    cometY = 150 + Math.sin(cometX / 100) * 80;
+    
+    // Хвост кометы
+    const trail = ctx.createLinearGradient(cometX, cometY, cometX - 40, cometY + 10);
+    trail.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    trail.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.strokeStyle = trail;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cometX, cometY);
+    ctx.lineTo(cometX - 40, cometY + 10);
+    ctx.stroke();
+
+    // Тело кометы
+    ctx.beginPath();
+    ctx.arc(cometX, cometY, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+
+    if (cometX > canvas.width + 50) cometX = -50;
+
+    // Движение человечка
+    heroX += 2.5;
+    if (heroX > canvas.width + 50) heroX = -50;
+    drawHero();
+
+    requestAnimationFrame(frame);
+  }
+  
+  frame();
+</script>
+</body>
+</html>
